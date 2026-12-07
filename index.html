@@ -214,9 +214,9 @@ function segText(segs, prev, up, dn) {
 }
 // 放空濾網：進場日（公告當天收盤）往回連續收漲停 >= 3，或進場日鎖漲停 → 不空
 function luTag(s) {
-  if (s.kind !== "第二次以上" || s.lu == null) return "";
-  if (s.lu >= 2) return `<span class="tag ban">明天收漲停就不空（連 ${s.lu + 1} 根）</span>`;
-  return "";
+  if (!(s.lu >= 2)) return "";
+  if (s.kind === "第二次以上") return `<span class="tag ban">明天收漲停就不空（連 ${s.lu + 1} 根）</span>`;
+  return `<span class="tag lu2">已連 ${s.lu} 根漲停</span>`;
 }
 function luNote(s) {          // 回測口徑：連續收漲停天數「含進場日（明天）」，明天沒收漲停就歸零
   if (s.kind !== "第二次以上") return "";
