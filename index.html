@@ -215,17 +215,15 @@ function segText(segs, prev, up, dn) {
 // 放空濾網：進場日（公告當天收盤）往回連續收漲停 >= 3，或進場日鎖漲停 → 不空
 function luTag(s) {
   if (s.kind !== "第二次以上" || s.lu == null) return "";
-  if (s.lu >= 3) return `<span class="tag ban">不空：已連 ${s.lu} 根漲停</span>`;
-  if (s.lu === 2) return `<span class="tag lu2">明天收漲停就不空</span>`;
+  if (s.lu >= 2) return `<span class="tag ban">明天收漲停就不空（連 ${s.lu + 1} 根）</span>`;
   return "";
 }
-function luNote(s) {
+function luNote(s) {          // 回測口徑：連續收漲停天數「含進場日（明天）」，明天沒收漲停就歸零
   if (s.kind !== "第二次以上") return "";
   const k = s.lu || 0;
-  const head = k >= 3 ? `<b>不要空</b>：到 ${esc(DATA.asof)} 已連續 ${k} 天收漲停（濾網：連續漲停 ≥ 3 天不空）。`
-    : k === 2 ? `已連續 2 天收漲停：<b>明天若再收漲停（連 3 天）就不空</b>。`
+  const head = k >= 2 ? `到 ${esc(DATA.asof)} 已連續 ${k} 天收漲停：<b>明天（進場日）若再收漲停＝連 ${k + 1} 天，不要空</b>；明天沒收漲停則連續中斷，照常空。`
     : k === 1 ? `已連續 1 天收漲停。` : "";
-  return `<div class="${k >= 3 ? "alert" : "note"}" style="margin-top:10px">放空濾網　${head}明天若鎖漲停（最低價＝漲停價）也不空。</div>`;
+  return `<div class="${k >= 2 ? "alert" : "note"}" style="margin-top:10px">放空濾網（連續收漲停 ≥ 3 天、含進場日，或進場日鎖漲停 → 不空）　${head}明天若鎖漲停（最低價＝漲停價）也不空。</div>`;
 }
 function kindTag(k) { return k ? `<span class="tag ${k === "第二次以上" ? "s2" : "s1"}">${esc(k)}</span>` : ""; }
 function mini(s) {
