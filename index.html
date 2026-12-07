@@ -46,7 +46,7 @@ tbody tr[aria-selected=true]{background:var(--zoneSoft)}
 .code{font-weight:700;font-variant-numeric:tabular-nums}
 .nm{color:var(--mute);font-size:13px}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;margin-top:2px}
-.tag.ban{color:#fff;background:var(--up);border-color:var(--up);font-weight:700}.tag.lu2{color:var(--warn)}
+.tag.ban{color:#fff;background:var(--up);border-color:var(--up);font-weight:700}.tag.lu2{color:var(--warn)}.tag.early{color:#fff;background:var(--zone);border-color:var(--zone);font-weight:700}.early-n{border-left:3px solid var(--zone);padding-left:8px}
 .tag.s2{color:var(--up)}.tag.s1{color:var(--mute)}.tag.now{color:var(--zone)}
 .mini{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:6px}
 .mini i{position:absolute;top:0;bottom:0;background:var(--zone);border-radius:4px}
@@ -213,7 +213,21 @@ function segText(segs, prev, up, dn) {
   }).join(" 或 ");
 }
 // 放空濾網：進場日（公告當天收盤）往回連續收漲停 >= 3，或進場日鎖漲停 → 不空
+// 提早放空（回測 2020 起 n=314：前收空 +4.1%、開盤空 +4.5%、原收盤空 +2.4%）：
+// 明天跌停到漲停任何收盤都會處置、且為第二次以上 → 今天收盤或明天開盤就可空；今天以前已連 ≥3 根漲停不空
+function certain(s) { return s.kind === "第二次以上" && s.code !== "8291" && s.segs.some(([a, b]) => a <= s.dn + 1e-9 && b >= s.up - 1e-9); }
+function earlyTag(s) {
+  if (!certain(s)) return null;
+  if ((s.lu || 0) >= 3) return `<span class="tag ban">已連 ${s.lu} 根漲停，不提早空</span>`;
+  return `<span class="tag early">確定處置・可提早空</span>${s.lu >= 2 ? ` <span class="tag lu2">已連 ${s.lu} 根漲停</span>` : ""}`;
+}
+function earlyNote(s) {
+  if (!certain(s)) return "";
+  if ((s.lu || 0) >= 3) return `<div class="alert" style="margin-top:10px">明天不論收在哪都會被處置，但到 ${esc(DATA.asof)} 已連續 ${s.lu} 天收漲停 → <b>不提早空</b>。</div>`;
+  return `<div class="note early-n" style="margin-top:10px"><b>可提早空</b>：明天從跌停到漲停任何收盤都會被公告處置（第二次以上）。回測（2020 起 314 筆，82% 真的處置）：今天收盤空平均 +4.1%、明天開盤空 +4.5%（勝率 71%），原本明天收盤空 +2.4%。出場：處置第 3 天收盤回補；若明天沒被公告處置，後天開盤回補。注意平盤下不能空（明天開盤低於參考價時）。</div>`;
+}
 function luTag(s) {
+  const e = earlyTag(s); if (e !== null) return e;
   if (!(s.lu >= 2)) return "";
   if (s.kind === "第二次以上") return `<span class="tag ban">明天收漲停就不空（連 ${s.lu + 1} 根）</span>`;
   return `<span class="tag lu2">已連 ${s.lu} 根漲停</span>`;
@@ -316,7 +330,7 @@ function detail() {
   $("detail").innerHTML = `
     <div class="big"><span class="t">${esc(s.code)} ${esc(s.name)}</span><span class="nm">${esc(s.mkt)}・${DATA.asof} 收 ${fmt(s.prev)}・量 ${fmt(s.vol)} 張</span></div>
     <p class="verdict">${s.segs.length ? `明天收盤 <b>${esc(segText(s.segs, s.prev, s.up, s.dn))}</b> 會被公告處置${s.rule ? `（${esc(s.rule)}，${esc(s.kind)}）` : ""}` : "明天不論收在哪裡，都不會被處置（量假設下）"}</p>
-    ${s.segs.length ? luNote(s) : ""}
+    ${earlyNote(s)}${s.segs.length ? luNote(s) : ""}
     ${ladder(s.segs, s.prev, s.up, s.dn, "平盤")}
     <div class="axis"><span>官方注意紀錄（近 15 個交易日，數字＝款別，藍＝含第一款）</span><span>近 10 日 ${s.n10} 次・近 30 日 ${s.n30} 次</span></div>
     <div class="strip">${strip}</div>
@@ -429,7 +443,7 @@ else {
   const hit = DATA.stocks.filter(s => s.segs.length), now = hit.filter(s => dist(s) === 0), sec = hit.filter(s => s.kind === "第二次以上");
   const two2 = DATA.stocks.filter(s => path2(s));
   $("asof").textContent = `資料日 ${DATA.asof} 收盤後，算下一個交易日；官方注意股到 ${DATA.official_to}、處置公告到 ${DATA.disp_to}；產生於 ${DATA.built}`;
-  $("kpis").innerHTML = [[hit.length, "檔明天可能處置"], [now.length, "檔平盤就觸發"], [two2.length, "檔差兩天"], [sec.length, "檔屬第二次以上"]]
+  $("kpis").innerHTML = [[hit.length, "檔明天可能處置"], [now.length, "檔平盤就觸發"], [two2.length, "檔差兩天"], [sec.length, "檔屬第二次以上"], [hit.filter(s => certain(s) && !(s.lu >= 3)).length, "檔可提早空"]]
     .map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
   if (location.hash.startsWith("#s")) st.sel = location.hash.slice(2);
   render(); view();
