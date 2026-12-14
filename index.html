@@ -199,7 +199,26 @@ tr.core td{font-weight:700}
   </section>
 
   <section class="card" id="detail" aria-live="polite"></section>
-</div></main>
+</div>
+<section class="wrap" id="shortrule" style="margin-top:32px;border-top:2px solid var(--ink);padding-top:18px">
+  <h2>放空規則：打到處置第 3 天收盤</h2>
+  <div class="alert lq-rule"><b>只做第二次以上處置</b><ol>
+    <li><b>進場</b>：公告當天收盤空。公告盤後才出來，收盤空等於先相信預測。標「確定處置・可提早空」的，才可以提早到前一天收盤或當天開盤空。</li>
+    <li><b>回補</b>：處置第 3 天收盤，也就是公告日後第 3 個交易日。例：週一公告，週四收盤補（中間沒有休市）。提早空但沒被公告處置的，隔天開盤就補。</li>
+    <li><b>不空</b>：連續收漲停 3 天以上（含進場日）、進場日整天鎖漲停，或平盤下不能放空時。</li>
+    <li><b>停損</b>：回測幫助不大，規則沒有設，要靠部位大小控制風險。</li></ol></div>
+  <div class="scroll lq"><table><thead><tr><th>什麼時候回補</th><th class="n">筆數</th><th class="n">每筆平均</th><th class="n">總損益</th><th class="n">最大回檔</th><th class="n">夏普</th></tr></thead><tbody>
+    <tr><td>第 1 天開盤</td><td class="n">539</td><td class="n">+3.1 萬</td><td class="n">+1,694 萬</td><td class="n">−231 萬</td><td class="n">2.2</td></tr>
+    <tr><td>一半第 1 天開盤、一半第 3 天收盤</td><td class="n">537</td><td class="n">+5.2 萬</td><td class="n">+2,780 萬</td><td class="n">−231 萬</td><td class="n">2.6</td></tr>
+    <tr class="core lw"><td>第 3 天收盤（採用）</td><td class="n">537</td><td class="n">+7.3 萬</td><td class="n">+3,894 萬</td><td class="n">−271 萬</td><td class="n">2.4</td></tr>
+    <tr><td>第 4 天收盤</td><td class="n">538</td><td class="n">+7.1 萬</td><td class="n">+3,826 萬</td><td class="n">−296 萬</td><td class="n">2.0</td></tr>
+  </tbody></table></div>
+  <ul class="note">
+    <li>2016 年到 2026-11，公告當天收盤空，每筆固定 200 萬、不複利，已扣手續費、證交稅和融券費，沒算借券費。這張表還沒套用漲停濾網。</li>
+    <li>最差一筆虧 184.5 萬（華義，2020-12-31 進場，遇到連續漲停），漲停濾網就是為了避開這種情況。</li>
+    <li>新制（2026-08-10 起）處置期縮短成 5 天，樣本還很少，優勢要再觀察。</li>
+    <li>有新藥解盲、併購等重大消息的股票，回測看不出風險，要自己判斷。僅供研究參考，不是投資建議。</li></ul>
+</section></main>
 
 <footer class="band" id="ft"><div class="wrap method">
   <div>
@@ -271,7 +290,7 @@ function luNote(s) {          // 回測口徑：連續收漲停天數「含進�
   const k = s.lu || 0;
   const head = k >= 2 ? `到 ${esc(DATA.asof)} 已連續 ${k} 天收漲停：<b>明天（進場日）若再收漲停＝連 ${k + 1} 天，不要空</b>；明天沒收漲停則連續中斷，照常空。`
     : k === 1 ? `已連續 1 天收漲停。` : "";
-  return `<div class="${k >= 2 ? "alert" : "note"}" style="margin-top:10px">放空濾網（連續收漲停 ≥ 3 天、含進場日，或進場日鎖漲停 → 不空）　${head}明天若鎖漲停（最低價＝漲停價）也不空。</div>`;
+  return `<div class="${k >= 2 ? "alert" : "note"}" style="margin-top:10px">放空濾網（連續收漲停 ≥ 3 天、含進場日，或進場日鎖漲停 → 不空）　${head}明天若鎖漲停（最低價＝漲停價）也不空。<br><b>回補</b>：明天若被公告處置，空到處置第 3 天收盤（公告日後第 3 個交易日）。</div>`;
 }
 function kindTag(k) { return k ? `<span class="tag ${k === "第二次以上" ? "s2" : "s1"}">${esc(k)}</span>` : ""; }
 function mini(s) {
