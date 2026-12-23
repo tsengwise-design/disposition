@@ -281,10 +281,17 @@ const noShort = s => s.ms === 0 && !s.fut, futOnly = s => s.ms === 0 && !!s.fut;
 function shortNote(s) {
   if (s.kind !== "第二次以上" || s.ms !== 0) return "";
   return s.fut ? `<div class="alert" style="margin-top:10px"><b>不能融券，但有個股期</b>（${esc(s.msd)} 的融券資料）：要空只能用期貨，先看成交量夠不夠。</div>`
-    : `<div class="alert" style="margin-top:10px"><b>空不到</b>：${esc(s.msd)} 停券或不是信用交易股，也沒有個股期 → <b>放空規則不適用</b>。</div>`;
+    : `<div class="alert" style="margin-top:10px"><b>空不到</b>：${esc(s.msd)} 停券或不是信用交易股，也沒有個股期 → <b>放空規則不適用</b>。${luBan(s)}</div>`;
+}
+// 空不到的股票也要寫出濾網：連續收漲停 >= 2 就說明（>= 3 本來就不空）
+function luBan(s) {
+  const k = s.lu || 0;
+  if (k >= 3) return `<br><b>就算能空，濾網也不空</b>：到 ${esc(DATA.asof)} 已連續 ${k} 天收漲停（連續收漲停 ≥ 3 天不空）。`;
+  if (k === 2) return `<br><b>就算能空</b>：到 ${esc(DATA.asof)} 已連續 2 天收漲停，明天不在盤中先空；明天若再收漲停（連 3 天）收盤也不空。`;
+  return "";
 }
 function earlyTag(s) {
-  if (s.kind === "第二次以上" && noShort(s)) return `<span class="tag ban">空不到（不能融券、沒期貨）</span>`;
+  if (s.kind === "第二次以上" && noShort(s)) return `<span class="tag ban">空不到（不能融券、沒期貨）</span>${(s.lu || 0) >= 3 ? ` <span class="tag ban">濾網不空：已連 ${s.lu} 根漲停</span>` : (s.lu || 0) === 2 ? ` <span class="tag lu2">已連 2 根漲停</span>` : ""}`;
   if (!certain(s)) return null;
   if ((s.lu || 0) >= 3) return `<span class="tag ban">已連 ${s.lu} 根漲停，不提早空</span>`;
   return `<span class="tag early">確定處置・可提早空</span>${s.lu >= 2 ? ` <span class="tag lu2">已連 ${s.lu} 根漲停</span>` : ""}`;
